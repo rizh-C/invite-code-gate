@@ -107,8 +107,8 @@ where
 }
 
 fn validate_config(config: &Config) -> Result<(), String> {
-    if config.password.is_empty() {
-        return Err("PASSWORD is required and cannot be empty".to_string());
+    if config.password.len() != 5 || !config.password.bytes().all(|digit| digit.is_ascii_digit()) {
+        return Err("PASSWORD must contain exactly five ASCII digits (0-9)".to_string());
     }
     if config.upstream.is_empty() {
         return Err("UPSTREAM is required and cannot be empty".to_string());
@@ -262,7 +262,7 @@ fn default_listen() -> String {
 }
 
 fn default_title() -> String {
-    "Password Required".to_string()
+    "五位数邀请码".to_string()
 }
 
 fn default_session_ttl() -> u64 {

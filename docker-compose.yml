@@ -4,7 +4,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      PASSWORD: "${PASSWORD:?set PASSWORD to a unique login password}"
+      PASSWORD: "${PASSWORD:?set PASSWORD to your five-digit invite code}"
       UPSTREAM: "http://app:80"
     depends_on:
       - app

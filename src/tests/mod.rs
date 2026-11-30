@@ -19,7 +19,7 @@ fn test_secret() -> Vec<u8> {
 
 fn test_state(secure_cookie: bool) -> AppState {
     AppState {
-        password: b"hunter2".to_vec(),
+        password: b"01234".to_vec(),
         title: "Test".to_string(),
         custom_css: String::new(),
         disable_default_css: false,

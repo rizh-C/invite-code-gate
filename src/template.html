@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -100,10 +100,10 @@
     <h1>{{ title }}</h1>
     <form method="post" action="/_gate/login">
       <input type="hidden" name="redirect" value="/">
-      <label for="password">Password</label>
+      <label for="password">请输入 5 位数字邀请码</label>
       <div class="password-field">
-        <input id="password" name="password" type="password" autocomplete="current-password" autofocus required{% if show_error %} aria-invalid="true" aria-describedby="password-error"{% endif %}>
-        <button class="password-toggle" type="button" aria-controls="password" aria-label="Show password" hidden>
+        <input id="password" name="password" type="password" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="current-password" autofocus required{% if show_error %} aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        <button class="password-toggle" type="button" aria-controls="password" aria-label="显示邀请码" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
             <circle cx="12" cy="12" r="3"/>
@@ -111,9 +111,9 @@
           </svg>
         </button>
       </div>
-      <button type="submit">Continue</button>
+      <button type="submit">进入网站</button>
     </form>
-    {% if show_error %}<div id="password-error" class="error" role="alert">Wrong password.</div>{% endif %}
+    {% if show_error %}<div id="password-error" class="error" role="alert">邀请码不正确，请重新输入。</div>{% endif %}
   </main>
   <script>
     const password = document.getElementById('password');
@@ -123,7 +123,7 @@
       const visible = password.type === 'password';
       password.type = visible ? 'text' : 'password';
       toggle.querySelector('.eye-slash').setAttribute('visibility', visible ? 'visible' : 'hidden');
-      toggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+      toggle.setAttribute('aria-label', visible ? '隐藏邀请码' : '显示邀请码');
     });
     const redirect = document.querySelector('input[name="redirect"]');
     if (redirect) {

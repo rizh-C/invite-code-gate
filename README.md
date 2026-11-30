@@ -1,8 +1,8 @@
 <h1 align="center">hodor</h1>
 
 <p align="center">
-  A tiny reverse proxy that holds the door: put it in front of any app to gate access behind a single shared password.<br>
-  No users, no database, no OAuth. Just one password and a login page.
+  A tiny reverse proxy that holds the door: put it in front of any app to gate access behind a shared five-digit invite code.<br>
+  No users, no database, no OAuth. Visitors enter the code on the login page.
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 ## Features
 
-- Single shared password — no user accounts, no database
+- Single shared five-digit invite code — no user accounts, no database
 - Clean dark-themed login page (or bring your own with Jinja2 templates)
 - Runs as a Docker sidecar in front of any web app
 - HMAC-SHA256 signed session cookies
@@ -39,39 +39,15 @@
 
 ## Quick Start
 
-Save this as `docker-compose.yml` in an empty directory:
+在本仓库目录打开 PowerShell，输入自己设定的五位邀请码。请使用半角数字 0–9，可以用 0 开头。升级时，原有的其他格式口令需要更换。
 
-```yaml
-# docker-compose.yml
-services:
-  gate:
-    image: ghcr.io/michidk/hodor:latest
-    ports:
-      - "8080:8080"
-    environment:
-      PASSWORD: "${PASSWORD:?set PASSWORD}"     # the login password
-      UPSTREAM: "http://app:80"
-      SECRET: "${SECRET:?set SECRET}"           # signs session cookies
-    depends_on:
-      - app
-
-  app:
-    image: traefik/whoami
+```powershell
+$entry = Read-Host '请输入五位邀请码' -AsSecureString
+$env:PASSWORD = [System.Net.NetworkCredential]::new('', $entry).Password
+docker compose up --build -d
 ```
 
-```sh
-export PASSWORD='choose-a-strong-password'
-export SECRET="$(openssl rand -hex 32)"
-docker compose up
-```
-
-Compose refuses to start until both values are set. Never reuse example values for a deployment that is reachable by others.
-
-Open `http://localhost:8080` — you'll see the login page. Enter the password, and you're proxied through to the app.
-
-Example login page with `TITLE=VibePod Preview`:
-
-<p align="center"><img src=".github/images/login-example.png" width="720" alt="Hodor login page protecting a VibePod preview"></p>
+打开 [本地演示](http://localhost:8080)，输入相同的邀请码即可访问示例服务。Compose 将从本仓库构建镜像。
 
 ## Configuration
 
@@ -85,12 +61,12 @@ Hodor uses layered configuration. Each layer overrides the previous:
 
 | Key | Env var | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `password` | `PASSWORD` | yes | | The shared password; must not be empty |
+| `password` | `PASSWORD` | yes | | Shared invite code, exactly five ASCII digits (0–9). Leading zeros are preserved. |
 | `upstream` | `UPSTREAM` | yes | | Backend URL to proxy to (e.g. `http://app:3000`); must not be empty. Upstream connections are plain HTTP only — `https://` upstreams are not supported, so terminate TLS before hodor's upstream connection |
 | `upstream_header` | `UPSTREAM_HEADER` | no | | Static request header as `Name: value`, replacing any client values. See below for reserved headers |
 | `secret` | `SECRET` | no | random | Non-empty cookie signing key. Set this to persist sessions across restarts |
 | `listen` | `LISTEN` | no | `:8080` | Listen address |
-| `title` | `TITLE` | no | `Password Required` | Login page heading |
+| `title` | `TITLE` | no | `五位数邀请码` | Login page heading |
 | `custom_css` | `CUSTOM_CSS` | no | | Extra CSS injected after the built-in styles on the login and error pages |
 | `disable_default_css` | `DISABLE_DEFAULT_CSS` | no | `false` | Set `true` to drop the built-in styles entirely (style from scratch with `custom_css`) |
 | `template` | `TEMPLATE` | no | built-in | Path to a custom HTML login page template |
@@ -131,7 +107,7 @@ and cannot be configured through this option.
 
 ```toml
 # hodor.toml
-password = "<your-password>"           # replace before use
+# Supply the five-digit code through PASSWORD or set password as a quoted TOML string.
 upstream = "http://app:3000"
 secret = "<output of openssl rand -hex 32>" # replace before use
 title = "Restricted Area"
@@ -139,7 +115,7 @@ session_ttl = 3600
 secure_cookie = true
 ```
 
-Environment variables always win. Set `PASSWORD=override` and it takes precedence over `password` in the TOML file.
+Environment variables always win. A five-digit `PASSWORD` takes precedence over `password` in the TOML file.
 
 ## How It Works
 
@@ -331,7 +307,8 @@ cargo build --release
 ```
 
 ```sh
-PASSWORD=secret UPSTREAM=http://localhost:3000 ./target/release/hodor
+# Export your five-digit PASSWORD first.
+UPSTREAM=http://localhost:3000 ./target/release/hodor
 ```
 
 ### Tests and Coverage
@@ -357,7 +334,7 @@ Build locally:
 
 ```sh
 docker build -t hodor .
-docker run -e PASSWORD=secret -e UPSTREAM=http://host.docker.internal:3000 -p 8080:8080 hodor
+docker run -e PASSWORD -e UPSTREAM=http://host.docker.internal:3000 -p 8080:8080 hodor
 ```
 
 ### Health Checks

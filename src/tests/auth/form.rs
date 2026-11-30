@@ -29,9 +29,9 @@ fn sanitize_redirect_blocks_open_redirects() {
 
 #[test]
 fn parse_form_body_basic() {
-    let body = Bytes::from("password=hunter2&redirect=%2Fdashboard");
+    let body = Bytes::from("password=01234&redirect=%2Fdashboard");
     let form = parse_form_body(&body);
-    assert_eq!(form_value(&form, "password"), Some("hunter2"));
+    assert_eq!(form_value(&form, "password"), Some("01234"));
     assert_eq!(form_value(&form, "redirect"), Some("/dashboard"));
 }
 

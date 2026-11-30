@@ -29,11 +29,11 @@ fn validate_error_template_rejects_invalid_syntax() {
 fn login_error_is_only_rendered_after_failure_even_without_styles() {
     for disable_css in [false, true] {
         let html = render_login_page(BUILTIN_TEMPLATE, "Gate", "", disable_css, false).unwrap();
-        assert!(!html.contains("Wrong password."));
+        assert!(!html.contains("邀请码不正确，请重新输入。"));
         assert!(!html.contains("aria-invalid=\"true\""));
 
         let html = render_login_page(BUILTIN_TEMPLATE, "Gate", "", disable_css, true).unwrap();
-        assert!(html.find("</form>").unwrap() < html.find("Wrong password.").unwrap());
+        assert!(html.find("</form>").unwrap() < html.find("邀请码不正确，请重新输入。").unwrap());
         assert!(html.contains("role=\"alert\""));
         assert!(html.contains("aria-describedby=\"password-error\""));
     }

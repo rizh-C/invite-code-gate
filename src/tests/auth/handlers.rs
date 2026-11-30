@@ -100,7 +100,7 @@ async fn successful_login_issues_a_usable_cookie_and_redirects() {
         addr,
         Method::POST,
         "/_gate/login",
-        "password=hunter2&redirect=%2Fprivate%3Ftab%3D1",
+        "password=01234&redirect=%2Fprivate%3Ftab%3D1",
         None,
     )
     .await;
@@ -128,7 +128,7 @@ async fn login_sanitizes_external_redirects() {
         addr,
         Method::POST,
         "/_gate/login",
-        "password=hunter2&redirect=https%3A%2F%2Fevil.example",
+        "password=01234&redirect=https%3A%2F%2Fevil.example",
         None,
     )
     .await;
@@ -142,10 +142,17 @@ async fn login_sanitizes_external_redirects() {
 async fn wrong_and_missing_passwords_render_the_error_state() {
     let (addr, server) = spawn_gate(test_state(false)).await;
 
-    for body in ["password=wrong", "redirect=%2Fprivate"] {
+    for body in [
+        "password=54321",
+        "password=1234",
+        "password=012345",
+        "password=01a34",
+        "redirect=%2Fprivate",
+    ] {
         let response = request(addr, Method::POST, "/_gate/login", body, None).await;
         assert_eq!(response.status, StatusCode::UNAUTHORIZED);
-        assert!(String::from_utf8_lossy(&response.body).contains("Wrong password."));
+        assert!(response.headers.get(SET_COOKIE).is_none());
+        assert!(String::from_utf8_lossy(&response.body).contains("邀请码不正确，请重新输入。"));
     }
     server.abort();
 }
@@ -174,7 +181,7 @@ async fn route_enforces_the_login_rate_limit() {
         assert!(check_login_attempt(&state, client_ip).is_none());
     }
     let (addr, server) = spawn_gate(state).await;
-    let response = request(addr, Method::POST, "/_gate/login", "password=hunter2", None).await;
+    let response = request(addr, Method::POST, "/_gate/login", "password=01234", None).await;
 
     assert_eq!(response.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(response.headers.contains_key(RETRY_AFTER));

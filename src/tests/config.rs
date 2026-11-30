@@ -17,25 +17,38 @@ fn parse_listen_addr_full() {
 }
 
 #[test]
-fn load_config_with_env_preserves_numeric_password_text() {
-    let config = load_config_with_env([("PASSWORD", "123"), ("UPSTREAM", "http://localhost:3000")])
-        .expect("numeric PASSWORD from env should deserialize as a string");
-
-    assert_eq!(config.password, "123");
+fn load_config_with_env_preserves_five_digit_codes() {
+    for code in ["00000", "01234", "99999"] {
+        let config = load_config_with_env([("PASSWORD", code), ("UPSTREAM", "http://localhost")])
+            .expect("five ASCII digits should be accepted");
+        assert_eq!(config.password, code);
+    }
 }
 
 #[test]
-fn load_config_with_env_preserves_decimal_password_text() {
-    let config = load_config_with_env([("PASSWORD", "1.0"), ("UPSTREAM", "http://localhost:3000")])
-        .expect("decimal PASSWORD from env should preserve its text");
-
-    assert_eq!(config.password, "1.0");
+fn load_config_with_env_rejects_malformed_codes() {
+    for code in [
+        "1234",
+        "123456",
+        "12a45",
+        "1.234",
+        " 1234",
+        "1234 ",
+        "１２３４５",
+    ] {
+        let error = load_config_with_env([("PASSWORD", code), ("UPSTREAM", "http://localhost")])
+            .expect_err("a malformed invite code should prevent startup");
+        assert_eq!(
+            error,
+            "PASSWORD must contain exactly five ASCII digits (0-9)"
+        );
+    }
 }
 
 #[test]
 fn load_config_with_env_still_parses_typed_overrides() {
     let config = load_config_with_env([
-        ("PASSWORD", "123"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("SESSION_TTL", "42"),
         ("UPSTREAM_CONNECT_TIMEOUT", "7"),
@@ -50,7 +63,7 @@ fn load_config_with_env_still_parses_typed_overrides() {
     ])
     .expect("typed env overrides should still parse after string-preserving password fix");
 
-    assert_eq!(config.password, "123");
+    assert_eq!(config.password, "01234");
     assert_eq!(config.session_ttl, 42);
     assert_eq!(config.upstream_connect_timeout, 7);
     assert_eq!(config.upstream_header_timeout, 19);
@@ -74,12 +87,15 @@ fn load_config_with_env_rejects_missing_password() {
     let error = load_config_with_env([("UPSTREAM", "http://localhost:3000")])
         .expect_err("missing PASSWORD should be rejected");
 
-    assert_eq!(error, "PASSWORD is required and cannot be empty");
+    assert_eq!(
+        error,
+        "PASSWORD must contain exactly five ASCII digits (0-9)"
+    );
 }
 
 #[test]
 fn load_config_with_env_rejects_missing_upstream() {
-    let error = load_config_with_env([("PASSWORD", "hunter2")])
+    let error = load_config_with_env([("PASSWORD", "01234")])
         .expect_err("missing UPSTREAM should be rejected");
 
     assert_eq!(error, "UPSTREAM is required and cannot be empty");
@@ -88,7 +104,7 @@ fn load_config_with_env_rejects_missing_upstream() {
 #[test]
 fn load_config_with_env_rejects_empty_secret() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("SECRET", ""),
     ])
@@ -100,7 +116,7 @@ fn load_config_with_env_rejects_empty_secret() {
 #[test]
 fn load_config_with_env_rejects_zero_session_ttl() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("SESSION_TTL", "0"),
     ])
@@ -122,7 +138,7 @@ fn load_config_with_env_rejects_zero_upstream_timeouts() {
         ),
     ] {
         let error = load_config_with_env([
-            ("PASSWORD", "hunter2"),
+            ("PASSWORD", "01234"),
             ("UPSTREAM", "http://localhost:3000"),
             (name, "0"),
         ])
@@ -135,7 +151,7 @@ fn load_config_with_env_rejects_zero_upstream_timeouts() {
 #[test]
 fn load_config_with_env_rejects_invalid_cidr() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("BYPASS_CIDRS", "not-a-network"),
     ])
@@ -147,7 +163,7 @@ fn load_config_with_env_rejects_invalid_cidr() {
 #[test]
 fn load_config_with_env_requires_trust_proxy_for_proxy_cidrs() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("TRUSTED_PROXY_CIDRS", "10.0.0.0/8"),
     ])
@@ -162,7 +178,7 @@ fn load_config_with_env_requires_trust_proxy_for_proxy_cidrs() {
 #[test]
 fn load_config_with_env_rejects_invalid_cookie_domain() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("COOKIE_DOMAIN", "preview example.com"),
     ])
@@ -174,7 +190,7 @@ fn load_config_with_env_rejects_invalid_cookie_domain() {
 #[test]
 fn load_config_with_env_parses_bypass_paths() {
     let config = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("BYPASS_PATHS", "/api/mcp, /oauth/token, /static/*"),
     ])
@@ -188,11 +204,9 @@ fn load_config_with_env_parses_bypass_paths() {
 
 #[test]
 fn load_config_with_env_defaults_bypass_paths_to_empty() {
-    let config = load_config_with_env([
-        ("PASSWORD", "hunter2"),
-        ("UPSTREAM", "http://localhost:3000"),
-    ])
-    .expect("config without bypass paths should parse");
+    let config =
+        load_config_with_env([("PASSWORD", "01234"), ("UPSTREAM", "http://localhost:3000")])
+            .expect("config without bypass paths should parse");
 
     assert!(config.bypass_paths.is_empty());
 }
@@ -200,7 +214,7 @@ fn load_config_with_env_defaults_bypass_paths_to_empty() {
 #[test]
 fn load_config_with_env_rejects_relative_bypass_path() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("BYPASS_PATHS", "api/mcp"),
     ])
@@ -212,7 +226,7 @@ fn load_config_with_env_rejects_relative_bypass_path() {
 #[test]
 fn load_config_with_env_rejects_interior_wildcard() {
     let error = load_config_with_env([
-        ("PASSWORD", "hunter2"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("BYPASS_PATHS", "/a/*/b"),
     ])
@@ -224,7 +238,7 @@ fn load_config_with_env_rejects_interior_wildcard() {
 #[test]
 fn upstream_header_preserves_colons_and_supports_toml() {
     let config = load_config_with_env([
-        ("PASSWORD", "test"),
+        ("PASSWORD", "01234"),
         ("UPSTREAM", "http://localhost:3000"),
         ("UPSTREAM_HEADER", "Authorization: Bearer test:token"),
     ])
@@ -236,7 +250,7 @@ fn upstream_header_preserves_colons_and_supports_toml() {
 
     use figment::providers::{Format, Toml};
     let config: crate::config::Config = figment::Figment::new()
-        .merge(Toml::string("password = 'test'\nupstream = 'http://localhost:3000'\nupstream_header = 'X-Api-Key: test-key'"))
+        .merge(Toml::string("password = '01234'\nupstream = 'http://localhost:3000'\nupstream_header = 'X-Api-Key: test-key'"))
         .extract()
         .unwrap();
     let state = crate::state::build_app_state(config);
@@ -262,7 +276,7 @@ fn upstream_header_rejects_malformed_or_reserved_headers_without_echoing_values(
         "Upgrade: private-test-value",
     ] {
         let error = load_config_with_env([
-            ("PASSWORD", "test"),
+            ("PASSWORD", "01234"),
             ("UPSTREAM", "http://localhost:3000"),
             ("UPSTREAM_HEADER", header),
         ])
